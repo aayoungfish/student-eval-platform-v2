@@ -1,0 +1,16 @@
+# 单文件版体积过大，部署使用 web/index.html 多文件版
+web/single-file.html
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# 依赖与环境变量
+node_modules/
+.env
+.env.*

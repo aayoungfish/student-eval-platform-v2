@@ -1,0 +1,43 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #eef2ff;
+  --panel: #ffffff;
+  --text: #1f2937;
+  --muted: #64748b;
+  --line: #dbe3f3;
+}
+
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at top right, #dbeafe 0%, #eef2ff 45%, #f8fafc 100%);
+}
+
+select,
+input,
+button {
+  font: inherit;
+}
+
+select,
+input {
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: #ffffff;
+}
+
+.tip {
+  margin: 10px 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.message {
+  min-height: 24px;
+  font-size: 14px;
+}

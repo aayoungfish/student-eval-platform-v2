@@ -1,0 +1,17 @@
+# Render Blueprint：连接 GitHub 后一键部署
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: student-eval-platform
+    runtime: static
+    buildCommand: echo "No build step — static site"
+    staticPublishPath: ./web
+    pullRequestPreviewsEnabled: true
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=3600
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

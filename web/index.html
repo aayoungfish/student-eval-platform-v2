@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生评价平台</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>学生评价平台</h1>
+      <nav class="nav">
+        <button class="tab-btn active" data-tab="points">积分计算</button>
+        <button class="tab-btn" data-tab="ranking">段位排名</button>
+        <button class="tab-btn" data-tab="lottery">抽奖系统</button>
+        <button class="tab-btn" data-tab="settings">系统设置</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="points-tab" class="tab-panel active">
+        <div class="panel">
+          <div class="filters">
+            <label>
+              选择班级：
+              <select id="class-select">
+                <option value="301">301班</option>
+                <option value="302">302班</option>
+                <option value="303">303班</option>
+                <option value="304">304班</option>
+                <option value="307">307班</option>
+              </select>
+            </label>
+            <label>
+              选择单元：
+              <select id="unit-select">
+                <option value="1">第一单元</option>
+                <option value="2">第二单元</option>
+                <option value="3">第三单元</option>
+              </select>
+            </label>
+            <button id="add-row-btn" type="button">新增学生</button>
+          </div>
+
+          <div class="bulk-actions">
+            <h3>批量操作</h3>
+            <div class="btn-group">
+              <button id="import-basic-btn" type="button">剪贴板导入学号和姓名</button>
+              <button id="import-score-btn" type="button">剪贴板导入3-6列积分</button>
+              <button id="copy-score-btn" type="button">复制3-6列积分到剪贴板</button>
+              <button id="award-progress-stars-btn" type="button">评选进步之星并发放抽奖次数</button>
+              <button id="clear-current-unit-btn" type="button">只删除当前单元积分</button>
+              <button id="clear-selected-unit-btn" type="button">仅清空当前班级中勾选学生</button>
+              <button id="delete-all-btn" type="button">全员删除（当前班级）</button>
+            </div>
+            <p class="tip">
+              导入学号姓名格式示例（Excel两列）：`30101	张三`<br>
+              导入3-6列格式示例：每行4个数字，按“作业、课堂、练习、附加分”顺序。
+            </p>
+            <div id="message" class="message"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="score-table">
+              <thead>
+                <tr>
+                  <th><input id="select-all-students" type="checkbox" title="全选当前页学生"></th>
+                  <th>学号</th>
+                  <th>姓名</th>
+                  <th>作业积分</th>
+                  <th>课堂积分</th>
+                  <th>练习积分</th>
+                  <th>附加分</th>
+                  <th>本单元总分</th>
+                  <th>累计总分</th>
+                  <th>段位</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="score-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="ranking-tab" class="tab-panel">
+        <div class="panel">
+          <div class="filters">
+            <label>
+              选择班级：
+              <select id="ranking-class-select">
+                <option value="301">301班</option>
+                <option value="302">302班</option>
+                <option value="303">303班</option>
+                <option value="304">304班</option>
+                <option value="307">307班</option>
+              </select>
+            </label>
+          </div>
+          <div id="ranking-legend" class="rank-legend"></div>
+          <div id="ranking-groups" class="rank-groups"></div>
+          <div class="pyramid-wrap">
+            <h3>学号金字塔排名（按总分降序）</h3>
+            <div id="ranking-pyramid" class="pyramid"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lottery-tab" class="tab-panel">
+        <div class="panel">
+          <div class="lottery-layout">
+            <div class="wheel-wrap">
+              <div id="wheel-top-label" class="wheel-top-label">当前：等待停止后显示</div>
+              <div class="pointer"></div>
+              <div id="wheel" class="wheel"></div>
+            </div>
+            <div class="lottery-controls">
+              <button id="start-spin-btn" type="button">开始</button>
+              <button id="stop-spin-btn" type="button">停止</button>
+              <div id="lottery-result" class="lottery-result">当前奖品：等待停止后显示</div>
+            </div>
+          </div>
+          <div class="reward-carousel-section">
+            <h3>奖励展示墙</h3>
+            <p class="tip">自动轮播展示奖励图片，可同时看到多种奖励。</p>
+            <div class="reward-carousel">
+              <div id="reward-carousel-track" class="reward-carousel-track"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings-tab" class="tab-panel">
+        <div class="panel">
+          <h3>段位分段与颜色设置</h3>
+          <p class="tip">可自定义每个段位的最小分、最大分和颜色，保存后会实时应用到积分表和段位排名。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>段位</th>
+                  <th>最小分</th>
+                  <th>最大分</th>
+                  <th>颜色</th>
+                </tr>
+              </thead>
+              <tbody id="rank-settings-tbody"></tbody>
+            </table>
+          </div>
+          <div class="settings-actions">
+            <button id="save-rank-settings-btn" type="button">保存段位设置</button>
+          </div>
+          <h3>数据同步设置</h3>
+          <p class="tip">默认保存到浏览器本地。配置 OSS 后可点击“保存到云端/从云端加载”跨设备同步。</p>
+          <div class="sync-form">
+            <label>同步模式
+              <select id="sync-mode">
+                <option value="local">仅本地</option>
+                <option value="oss">OSS</option>
+              </select>
+            </label>
+            <label>Bucket 名称
+              <input id="oss-bucket" type="text" placeholder="例如 my-student-bucket">
+            </label>
+            <label>Region
+              <input id="oss-region" type="text" placeholder="例如 oss-cn-hangzhou">
+            </label>
+            <label>对象路径
+              <input id="oss-object-key" type="text" placeholder="例如 student-eval/data.json">
+            </label>
+            <label>OSS 读取 URL (GET)
+              <input id="oss-read-url" type="text" placeholder="https://xxx.oss-cn-xxx.aliyuncs.com/student-eval/data.json">
+            </label>
+            <label>OSS 写入 URL (PUT)
+              <input id="oss-write-url" type="text" placeholder="https://xxx.oss-cn-xxx.aliyuncs.com/student-eval/data.json">
+            </label>
+            <label>写入令牌(可选)
+              <input id="oss-write-token" type="text" placeholder="可留空；如需鉴权填 Bearer Token">
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button id="build-oss-url-btn" type="button">根据 Bucket/Region 生成 URL</button>
+            <button id="save-sync-config-btn" type="button">保存同步配置</button>
+            <button id="save-data-btn" type="button">保存数据</button>
+            <button id="load-data-btn" type="button">加载数据</button>
+          </div>
+          <div id="sync-status" class="sync-status">同步状态：未操作</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./js/constants.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/tabs.js"></script>
+  <script src="./js/ranking.js"></script>
+  <script src="./js/points.js"></script>
+  <script src="./js/settings.js"></script>
+  <script src="./js/lottery.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
