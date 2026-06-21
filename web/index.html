@@ -44,6 +44,7 @@
               </select>
             </label>
             <button id="add-row-btn" type="button">新增学生</button>
+            <button id="save-data-btn" type="button" class="save-data-btn">保存数据</button>
           </div>
 
           <div class="bulk-actions">
@@ -78,6 +79,7 @@
                   <th>本单元总分</th>
                   <th>累计总分</th>
                   <th>段位</th>
+                  <th><input id="select-all-corrected" type="checkbox" title="全选订正完成"> 是否订正完</th>
                   <th>操作</th>
                 </tr>
               </thead>
@@ -154,38 +156,9 @@
           <div class="settings-actions">
             <button id="save-rank-settings-btn" type="button">保存段位设置</button>
           </div>
-          <h3>数据同步设置</h3>
-          <p class="tip">默认保存到浏览器本地。配置 OSS 后可点击“保存到云端/从云端加载”跨设备同步。</p>
-          <div class="sync-form">
-            <label>同步模式
-              <select id="sync-mode">
-                <option value="local">仅本地</option>
-                <option value="oss">OSS</option>
-              </select>
-            </label>
-            <label>Bucket 名称
-              <input id="oss-bucket" type="text" placeholder="例如 my-student-bucket">
-            </label>
-            <label>Region
-              <input id="oss-region" type="text" placeholder="例如 oss-cn-hangzhou">
-            </label>
-            <label>对象路径
-              <input id="oss-object-key" type="text" placeholder="例如 student-eval/data.json">
-            </label>
-            <label>OSS 读取 URL (GET)
-              <input id="oss-read-url" type="text" placeholder="https://xxx.oss-cn-xxx.aliyuncs.com/student-eval/data.json">
-            </label>
-            <label>OSS 写入 URL (PUT)
-              <input id="oss-write-url" type="text" placeholder="https://xxx.oss-cn-xxx.aliyuncs.com/student-eval/data.json">
-            </label>
-            <label>写入令牌(可选)
-              <input id="oss-write-token" type="text" placeholder="可留空；如需鉴权填 Bearer Token">
-            </label>
-          </div>
+          <h3>数据同步</h3>
+          <p class="tip">数据已自动同步到云端。如需从云端拉取最新数据，请点击下方按钮。</p>
           <div class="settings-actions">
-            <button id="build-oss-url-btn" type="button">根据 Bucket/Region 生成 URL</button>
-            <button id="save-sync-config-btn" type="button">保存同步配置</button>
-            <button id="save-data-btn" type="button">保存数据</button>
             <button id="load-data-btn" type="button">加载数据</button>
           </div>
           <div id="sync-status" class="sync-status">同步状态：未操作</div>

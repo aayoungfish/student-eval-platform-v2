@@ -1,6 +1,6 @@
 (() => {
 const { state, createStudent, getCurrentStudents, ensureClass } = window.AppState;
-const { safeNumber, showMessage, getUnitTotal, getAccumulatedTotal, getRankData, getBarWidth, parseClipboardLines, parseBasicLine } = window.AppUtils;
+const { safeNumber, showMessage, getUnitTotal, getAccumulatedTotal, getRankData, getBarWidth, parseClipboardLines, parseBasicLine, isStudentCorrected } = window.AppUtils;
 
 function buildScoreCell(field, rowIndex, value) {
   return `
@@ -22,8 +22,10 @@ function renderTable() {
     const unit = student.units[unitId];
     const unitTotal = getUnitTotal(student, unitId);
     const accTotal = getAccumulatedTotal(student, unitId);
-    const rankData = getRankData(accTotal);
+    const corrected = isStudentCorrected(student);
+    const rankData = corrected ? getRankData(accTotal) : { name: "—", color: "#d1d5db" };
     const tr = document.createElement("tr");
+    if (!corrected) tr.classList.add("row-not-corrected");
 
     tr.innerHTML = `
       <td><input type="checkbox" class="row-select" data-select-index="${rowIndex}"></td>
@@ -36,13 +38,18 @@ function renderTable() {
       <td class="score-readonly" data-cell="unit-total">${unitTotal}</td>
       <td class="score-readonly" data-cell="acc-total">${accTotal}</td>
       <td class="rank-pill" data-cell="rank" style="background:${rankData.color}">${rankData.name}</td>
+      <td><input type="checkbox" class="row-corrected" data-corrected-index="${rowIndex}" ${corrected ? "checked" : ""} title="勾选表示订正完成"></td>
       <td><button class="delete-btn" data-delete-index="${rowIndex}">删除</button></td>
     `;
 
     tbody.appendChild(tr);
   });
   const selectAll = document.getElementById("select-all-students");
+  const selectAllCorrected = document.getElementById("select-all-corrected");
   if (selectAll) selectAll.checked = false;
+  if (selectAllCorrected) {
+    selectAllCorrected.checked = students.length > 0 && students.every((s) => isStudentCorrected(s));
+  }
 
   window.AppRanking.renderRankingViews();
 }
@@ -54,11 +61,15 @@ function updateRowDisplay(rowIndex) {
 
   const unitTotal = getUnitTotal(student, state.currentUnit);
   const accTotal = getAccumulatedTotal(student, state.currentUnit);
-  const rankData = getRankData(accTotal);
+  const corrected = isStudentCorrected(student);
+  const rankData = corrected ? getRankData(accTotal) : { name: "—", color: "#d1d5db" };
+
+  row.classList.toggle("row-not-corrected", !corrected);
 
   const unitCell = row.querySelector('[data-cell="unit-total"]');
   const accCell = row.querySelector('[data-cell="acc-total"]');
   const rankCell = row.querySelector('[data-cell="rank"]');
+  const correctedCheckbox = row.querySelector(".row-corrected");
 
   if (unitCell) unitCell.textContent = String(unitTotal);
   if (accCell) accCell.textContent = String(accTotal);
@@ -66,12 +77,20 @@ function updateRowDisplay(rowIndex) {
     rankCell.textContent = rankData.name;
     rankCell.style.background = rankData.color;
   }
+  if (correctedCheckbox) correctedCheckbox.checked = corrected;
 
   row.querySelectorAll(".score-input").forEach((input) => {
     const width = getBarWidth(input.value);
     const fill = input.parentElement?.querySelector(".score-bar-fill");
     if (fill) fill.style.width = `${width}%`;
   });
+}
+
+function syncSelectAllCorrected() {
+  const selectAllCorrected = document.getElementById("select-all-corrected");
+  if (!selectAllCorrected) return;
+  const students = getCurrentStudents();
+  selectAllCorrected.checked = students.length > 0 && students.every((s) => isStudentCorrected(s));
 }
 
 function awardProgressStars() {
@@ -84,6 +103,7 @@ function awardProgressStars() {
   const students = getCurrentStudents();
   const ranked = students
     .map((student, index) => {
+      if (!isStudentCorrected(student)) return null;
       const prev = getUnitTotal(student, unitId - 1);
       const curr = getUnitTotal(student, unitId);
       const denominator = prev <= 0 ? 1 : prev;
@@ -234,6 +254,8 @@ async function copyScoresToClipboard() {
 function bindTableEvents() {
   const tbody = document.getElementById("score-tbody");
   const selectAll = document.getElementById("select-all-students");
+  const selectAllCorrected = document.getElementById("select-all-corrected");
+
   tbody.addEventListener("input", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
@@ -253,6 +275,18 @@ function bindTableEvents() {
     window.AppRanking.renderRankingViews();
   });
 
+  tbody.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("row-corrected")) return;
+    const rowIndex = Number(target.dataset.correctedIndex);
+    const student = getCurrentStudents()[rowIndex];
+    if (!student) return;
+    student.corrected = target.checked;
+    updateRowDisplay(rowIndex);
+    syncSelectAllCorrected();
+    window.AppRanking.renderRankingViews();
+  });
+
   tbody.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement) || !target.classList.contains("delete-btn")) return;
@@ -266,6 +300,16 @@ function bindTableEvents() {
       document.querySelectorAll(".row-select").forEach((checkbox) => {
         checkbox.checked = selectAll.checked;
       });
+    });
+  }
+  if (selectAllCorrected) {
+    selectAllCorrected.addEventListener("change", () => {
+      const students = getCurrentStudents();
+      students.forEach((student) => {
+        student.corrected = selectAllCorrected.checked;
+      });
+      renderTable();
+      showMessage(selectAllCorrected.checked ? "已全部标记为订正完成。" : "已全部标记为未订正。");
     });
   }
 }

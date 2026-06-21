@@ -1,16 +1,16 @@
 (() => {
 const { state, ensureClass } = window.AppState;
-const { getAccumulatedTotal, getRankData } = window.AppUtils;
+const { getAccumulatedTotal, getRankData, isStudentCorrected } = window.AppUtils;
 
 function getRankingStudents() {
   ensureClass(state.rankingClass);
   return state.classes[state.rankingClass]
+    .filter((student) => String(student.id || "").trim() !== "" && isStudentCorrected(student))
     .map((student) => ({
-      id: String(student.id || "").trim(),
+      id: String(student.id).trim(),
       total: getAccumulatedTotal(student, 3),
       rankData: getRankData(getAccumulatedTotal(student, 3))
     }))
-    .filter((student) => student.id !== "")
     .sort((a, b) => b.total - a.total);
 }
 
@@ -48,7 +48,7 @@ function renderRankingPyramid(students) {
   const step = students.length > 1 ? (maxWidth - minWidth) / (students.length - 1) : 0;
   container.innerHTML = students.map((student, i) => {
     const width = minWidth + step * i;
-    return `<div class="pyramid-item" style="width:${width}%;background:${student.rankData.color};color:#111827">${student.id}</div>`;
+    return `<div class="pyramid-item" style="width:${width}%;background:${student.rankData.color};color:#111827">${student.id}（${student.total}）</div>`;
   }).join("");
 }
 

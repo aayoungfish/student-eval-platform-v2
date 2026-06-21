@@ -29,6 +29,15 @@ window.AppConstants = {
     { name: "科学小视频", url: "./assets/rewards/kexue-xiaoshipin.png" },
     { name: "文具盲盒", url: "./assets/rewards/wenju-manghe.png" },
   ],
+  defaultOssConfig: {
+    mode: "oss",
+    ossBucket: "student-score-cal",
+    ossRegion: "oss-cn-hangzhou",
+    ossObjectKey: "student-eval/data.json",
+    ossReadUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
+    ossWriteUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
+    ossWriteToken: ""
+  },
   defaultRankConfig: [
     { name: "平民", min: 0, max: 9.9, color: "#e5e7eb" },
     { name: "学徒", min: 10, max: 19.9, color: "#dbeafe" },

@@ -26,7 +26,6 @@ function init() {
 
   window.AppPoints.renderTable();
   window.AppSettings.renderRankSettings();
-  window.AppStorage.renderStorageConfig();
   window.AppRanking.renderRankingViews();
   showMessage("系统已就绪，可开始录入或导入数据。");
 }

@@ -1,4 +1,4 @@
-const { defaultRankConfig } = window.AppConstants;
+const { defaultRankConfig, defaultOssConfig } = window.AppConstants;
 
 window.AppState = {
   state: {
@@ -8,15 +8,7 @@ window.AppState = {
     classes: {},
     progressAwards: {},
     rankConfig: JSON.parse(JSON.stringify(defaultRankConfig)),
-    storageConfig: {
-      mode: "local",
-      ossBucket: "",
-      ossRegion: "",
-      ossObjectKey: "student-eval/data.json",
-      ossReadUrl: "",
-      ossWriteUrl: "",
-      ossWriteToken: ""
-    },
+    storageConfig: { ...defaultOssConfig },
     wheel: {
       spinning: false,
       currentDeg: 0
@@ -30,6 +22,7 @@ window.AppState = {
       id: "",
       name: "",
       lotteryChances: 0,
+      corrected: false,
       units: {
         1: window.AppState.createEmptyUnit(),
         2: window.AppState.createEmptyUnit(),

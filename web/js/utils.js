@@ -13,6 +13,10 @@ window.AppUtils = {
     msgEl.textContent = text;
     msgEl.style.color = isError ? "#dc2626" : "#0f766e";
   },
+  isStudentCorrected(student) {
+    if (student.corrected === undefined) return true;
+    return Boolean(student.corrected);
+  },
   getUnitTotal(student, unitId) {
     const unit = student.units[unitId];
     return window.AppUtils.safeNumber(unit.homework + unit.classwork + unit.practice + unit.bonus);

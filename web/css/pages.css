@@ -66,18 +66,26 @@ td input {
   width: 9%;
 }
 
-#score-table th:nth-child(8),
-#score-table td:nth-child(8),
-#score-table th:nth-child(9),
-#score-table td:nth-child(9),
 #score-table th:nth-child(10),
 #score-table td:nth-child(10) {
-  width: 9%;
+  width: 8%;
 }
 
 #score-table th:nth-child(11),
 #score-table td:nth-child(11) {
-  width: 10%;
+  width: 8%;
+}
+
+#score-table th:nth-child(12),
+#score-table td:nth-child(12) {
+  width: 8%;
+}
+
+#score-table th:nth-child(8),
+#score-table td:nth-child(8),
+#score-table th:nth-child(9),
+#score-table td:nth-child(9) {
+  width: 8%;
 }
 
 .score-cell {
@@ -114,6 +122,41 @@ td input {
   font-weight: 700;
   border-radius: 9px;
   color: #111827;
+}
+
+#score-table tr.row-not-corrected td {
+  background: #e5e7eb;
+  color: #9ca3af;
+}
+
+#score-table tr.row-not-corrected td input:not([type="checkbox"]) {
+  background: #f3f4f6;
+  color: #9ca3af;
+  border-color: #d1d5db;
+}
+
+#score-table tr.row-not-corrected .score-readonly {
+  background: #e5e7eb;
+  color: #9ca3af;
+}
+
+#score-table tr.row-not-corrected .score-bar-track {
+  background: #d1d5db;
+}
+
+#score-table tr.row-not-corrected .score-bar-fill {
+  background: #9ca3af;
+}
+
+#score-table tr.row-not-corrected .rank-pill {
+  background: #d1d5db !important;
+  color: #6b7280;
+}
+
+#score-table th:nth-child(11) input[type="checkbox"] {
+  width: auto;
+  margin-right: 4px;
+  vertical-align: middle;
 }
 
 .rank-legend {
@@ -183,6 +226,7 @@ td input {
   border-radius: 10px;
   font-weight: 700;
   letter-spacing: 1px;
+  text-align: center;
   box-shadow: 0 5px 10px rgba(79, 70, 229, 0.25);
 }
 
