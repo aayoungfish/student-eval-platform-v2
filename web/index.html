@@ -12,10 +12,11 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <h1>学生评价平台</h1>
+      <h1>学生评价平台 <span class="year-badge">四年级</span></h1>
       <nav class="nav">
         <button class="tab-btn active" data-tab="points">积分计算</button>
         <button class="tab-btn" data-tab="ranking">段位排名</button>
+        <button class="tab-btn" data-tab="seating">座位分组</button>
         <button class="tab-btn" data-tab="lottery">抽奖系统</button>
         <button class="tab-btn" data-tab="settings">系统设置</button>
       </nav>
@@ -27,20 +28,14 @@
           <div class="filters">
             <label>
               选择班级：
-              <select id="class-select">
-                <option value="301">301班</option>
-                <option value="302">302班</option>
-                <option value="303">303班</option>
-                <option value="304">304班</option>
-                <option value="307">307班</option>
-              </select>
+              <select id="class-select"></select>
             </label>
             <label>
               选择单元：
               <select id="unit-select">
-                <option value="1">第一单元</option>
-                <option value="2">第二单元</option>
-                <option value="3">第三单元</option>
+                <option value="1">四年级第一单元</option>
+                <option value="2">四年级第二单元</option>
+                <option value="3">四年级第三单元</option>
               </select>
             </label>
             <button id="add-row-btn" type="button">新增学生</button>
@@ -59,7 +54,8 @@
               <button id="delete-all-btn" type="button">全员删除（当前班级）</button>
             </div>
             <p class="tip">
-              导入学号姓名格式示例（Excel两列）：`30101	张三`<br>
+              三年级成绩已封存，四年级从 0 重新计分。段位和累计分只看四年级；座位分组仍按三年级累计分。<br>
+              导入学号姓名格式示例（Excel两列）：`40101	张三`<br>
               导入3-6列格式示例：每行4个数字，按“作业、课堂、练习、附加分”顺序。
             </p>
             <div id="message" class="message"></div>
@@ -77,7 +73,8 @@
                   <th>练习积分</th>
                   <th>附加分</th>
                   <th>本单元总分</th>
-                  <th>累计总分</th>
+                  <th>四年级累计</th>
+                  <th>三年级累计</th>
                   <th>段位</th>
                   <th><input id="select-all-corrected" type="checkbox" title="全选订正完成"> 是否订正完</th>
                   <th>操作</th>
@@ -94,21 +91,56 @@
           <div class="filters">
             <label>
               选择班级：
-              <select id="ranking-class-select">
-                <option value="301">301班</option>
-                <option value="302">302班</option>
-                <option value="303">303班</option>
-                <option value="304">304班</option>
-                <option value="307">307班</option>
-              </select>
+              <select id="ranking-class-select"></select>
             </label>
           </div>
+          <p class="tip">段位按四年级累计分计算，开学时大家都从 0 开始。三年级成绩只保留查阅，不计入段位。</p>
           <div id="ranking-legend" class="rank-legend"></div>
           <div id="ranking-groups" class="rank-groups"></div>
           <div class="pyramid-wrap">
-            <h3>学号金字塔排名（按总分降序）</h3>
+            <h3>学号金字塔排名（按四年级累计分降序）</h3>
             <div id="ranking-pyramid" class="pyramid"></div>
           </div>
+        </div>
+      </section>
+
+      <section id="seating-tab" class="tab-panel" data-seating-mode="edit">
+        <div class="panel">
+          <div class="filters">
+            <label>
+              选择班级：
+              <select id="seating-class-select"></select>
+            </label>
+            <label class="edit-only">
+              男生人数：
+              <input id="boy-count-input" type="number" min="0" max="80" step="1" value="22" title="名单前若干人为男生，其余为女生">
+            </label>
+            <label>
+              加分步长：
+              <select id="group-score-step">
+                <option value="1">1分</option>
+                <option value="2">2分</option>
+                <option value="5">5分</option>
+              </select>
+            </label>
+            <div class="seating-mode-switch">
+              <button type="button" id="mode-score-btn" data-seating-mode="score">课堂加分</button>
+              <button type="button" id="mode-seat-btn" class="active" data-seating-mode="edit">调整座位</button>
+            </div>
+            <button id="auto-group-btn" class="edit-only" type="button">按三年级成绩均匀分组</button>
+            <button id="auto-group-all-btn" class="edit-only" type="button">四个班全部均匀分组</button>
+            <button id="save-seating-btn" type="button" class="save-data-btn">保存分组与小组分</button>
+            <button id="reset-group-scores-btn" type="button">清空本班小组分</button>
+          </div>
+          <p class="tip">
+            三年级成绩已封存，只用来分组。四年级作业/课堂积分从 0 另算。先核对「男生 / 女生」名单（默认名单前一半男生），再按三年级累计分分成 11 组。每两组合用一名组长（第 11 组单独一名）。课堂上用「课堂加分」点小组 +/−；换座位用「调整座位」。调好后点「保存分组与小组分」。
+          </p>
+          <div id="seating-message" class="message"></div>
+          <div id="gender-preview" class="gender-preview"></div>
+          <div id="seating-scoreboard" class="seating-scoreboard"></div>
+          <div id="seating-summary" class="seating-summary"></div>
+          <div id="seating-board" class="seating-board"></div>
+          <div id="seating-ungrouped" class="seating-ungrouped"></div>
         </div>
       </section>
 
@@ -173,6 +205,7 @@
   <script src="./js/storage.js"></script>
   <script src="./js/tabs.js"></script>
   <script src="./js/ranking.js"></script>
+  <script src="./js/groups.js"></script>
   <script src="./js/points.js"></script>
   <script src="./js/settings.js"></script>
   <script src="./js/lottery.js"></script>

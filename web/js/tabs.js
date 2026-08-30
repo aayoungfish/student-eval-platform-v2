@@ -9,6 +9,7 @@ window.AppTabs = {
       panels.forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(`${btn.dataset.tab}-tab`).classList.add("active");
+      if (btn.dataset.tab === "seating" && window.AppGroups) window.AppGroups.renderSeating();
     });
   });
   }

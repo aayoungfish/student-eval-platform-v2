@@ -19,10 +19,25 @@
   font-weight: 600;
 }
 
-#add-row-btn {
+#add-row-btn,
+#auto-group-btn,
+#auto-group-all-btn {
   border: none;
   background: linear-gradient(120deg, #10b981, #14b8a6);
   color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#auto-group-all-btn {
+  background: linear-gradient(120deg, #0ea5e9, #2563eb);
+}
+
+#reset-group-scores-btn {
+  border: 1px solid #fca5a5;
+  background: #fff1f2;
+  color: #b91c1c;
   padding: 8px 14px;
   border-radius: 10px;
   cursor: pointer;

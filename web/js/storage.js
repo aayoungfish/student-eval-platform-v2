@@ -26,26 +26,103 @@ function snapshot() {
     classes: state.classes,
     progressAwards: state.progressAwards,
     rankConfig: state.rankConfig,
-    storageConfig: state.storageConfig
+    storageConfig: state.storageConfig,
+    seatingClass: state.seatingClass,
+    seating: state.seating,
+    schoolYear: state.schoolYear || 4
   };
+}
+
+function promoteClassId(id) {
+  const { classIds, classPromoteMap } = window.AppConstants;
+  const next = classPromoteMap[String(id)] || String(id || "");
+  return classIds.includes(next) ? next : classIds[0];
+}
+
+function migratePromotedClasses(data) {
+  const { classPromoteMap } = window.AppConstants;
+  const classes = { ...(data.classes || {}) };
+  const seating = { ...(data.seating || {}) };
+  const progressAwards = { ...(data.progressAwards || {}) };
+
+  Object.entries(classPromoteMap).forEach(([from, to]) => {
+    const fromList = classes[from];
+    const toHasNames = Array.isArray(classes[to]) && classes[to].some((s) => String(s.name || "").trim());
+    if (Array.isArray(fromList) && fromList.length && !toHasNames) {
+      classes[to] = JSON.parse(JSON.stringify(fromList));
+    }
+    if (seating[from] && !seating[to]) seating[to] = JSON.parse(JSON.stringify(seating[from]));
+    if (progressAwards[from] && !progressAwards[to]) progressAwards[to] = JSON.parse(JSON.stringify(progressAwards[from]));
+  });
+
+  return { ...data, classes, seating, progressAwards };
+}
+
+function archiveGrade3AndStartYear4(classes) {
+  const { createEmptyUnits, ensureStudentUnits } = window.AppState;
+  let archived = 0;
+  Object.values(classes || {}).forEach((list) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((student) => {
+      ensureStudentUnits(student);
+      if (student.grade3Units) return;
+      student.grade3Units = JSON.parse(JSON.stringify(student.units));
+      student.units = createEmptyUnits();
+      student.corrected = true;
+      archived += 1;
+    });
+  });
+  return archived;
 }
 
 function applySnapshot(data) {
   if (!data || typeof data !== "object") return false;
-  state.currentClass = data.currentClass || "301";
-  state.currentUnit = Number(data.currentUnit) || 1;
-  state.rankingClass = data.rankingClass || state.currentClass;
-  state.classes = data.classes || {};
-  state.progressAwards = data.progressAwards || {};
-  state.rankConfig = Array.isArray(data.rankConfig) ? data.rankConfig : state.rankConfig;
+  const migrated = migratePromotedClasses(data);
+  const alreadyYear4 = Number(migrated.schoolYear) === 4;
+  if (!alreadyYear4) {
+    archiveGrade3AndStartYear4(migrated.classes);
+    migrated.schoolYear = 4;
+    migrated.currentUnit = 1;
+    migrated.progressAwards = {};
+  } else {
+    Object.values(migrated.classes || {}).forEach((list) => {
+      if (!Array.isArray(list)) return;
+      list.forEach((student) => window.AppState.ensureStudentUnits(student));
+    });
+  }
+
+  state.currentClass = promoteClassId(migrated.currentClass);
+  state.currentUnit = alreadyYear4 ? (Number(migrated.currentUnit) || 1) : 1;
+  state.rankingClass = promoteClassId(migrated.rankingClass || migrated.currentClass);
+  state.classes = migrated.classes || {};
+  state.progressAwards = migrated.progressAwards || {};
+  state.rankConfig = Array.isArray(migrated.rankConfig) ? migrated.rankConfig : state.rankConfig;
+  state.seatingClass = promoteClassId(migrated.seatingClass || migrated.currentClass);
+  state.seating = migrated.seating && typeof migrated.seating === "object" ? migrated.seating : {};
+  state.schoolYear = 4;
   ensureOssConfig();
   state.rankConfig = state.rankConfig.map((item) => ({
     ...item,
     name: item.name === "侦探加" ? "侦探家" : item.name
   }));
 
-  ["301", "302", "303", "304", "307"].forEach((id) => ensureClass(id));
+  window.AppConstants.classIds.forEach((id) => ensureClass(id));
+  if (!alreadyYear4) saveLocalSilently();
   return true;
+}
+
+function refreshLoadedViews() {
+  window.AppUtils.fillClassSelects({
+    "class-select": state.currentClass,
+    "ranking-class-select": state.rankingClass,
+    "seating-class-select": state.seatingClass
+  });
+  const unitSelect = document.getElementById("unit-select");
+  if (unitSelect) unitSelect.value = String(state.currentUnit);
+  if (window.AppPoints) window.AppPoints.renderTable();
+  if (window.AppSettings) window.AppSettings.renderRankSettings();
+  if (window.AppRanking) window.AppRanking.renderRankingViews();
+  if (window.AppGroups) window.AppGroups.renderSeating();
 }
 
 function saveLocalSilently() {
@@ -104,13 +181,17 @@ async function loadData() {
   saveLocalSilently();
   showMessage("已从云端加载数据。");
   setSyncStatus("已从云端加载数据。");
+  refreshLoadedViews();
+}
 
-  document.getElementById("class-select").value = state.currentClass;
-  document.getElementById("unit-select").value = String(state.currentUnit);
-  document.getElementById("ranking-class-select").value = state.rankingClass;
-  window.AppPoints.renderTable();
-  window.AppSettings.renderRankSettings();
-  window.AppRanking.renderRankingViews();
+async function loadLocalBackup() {
+  const resp = await fetch("./_cloud-data.json");
+  if (!resp.ok) throw new Error("本地备份不存在");
+  applySnapshot(await resp.json());
+  saveLocalSilently();
+  showMessage("已从本地备份加载三年级名单；四年级积分已从 0 开始。");
+  setSyncStatus("已从本地备份加载数据。");
+  refreshLoadedViews();
 }
 
 function bindStorageButtons() {
@@ -151,10 +232,34 @@ function bootstrapFromLocal() {
   ensureOssConfig();
 }
 
+function hasNamedStudents() {
+  return Object.values(state.classes || {}).some((arr) =>
+    Array.isArray(arr) && arr.some((s) => String(s.name || "").trim())
+  );
+}
+
+async function bootstrapFromCloudIfEmpty() {
+  if (hasNamedStudents()) return;
+  try {
+    await loadData();
+    if (hasNamedStudents()) return;
+  } catch (error) {
+    console.warn("[OSS auto load]", error);
+  }
+  try {
+    await loadLocalBackup();
+  } catch (error) {
+    console.warn("[local backup]", error);
+  }
+}
+
 window.AppStorage = {
   bootstrapFromLocal,
+  bootstrapFromCloudIfEmpty,
   bindStorageButtons,
   saveLocalSilently,
+  saveData,
+  loadData,
   setSyncStatus
 };
 })();

@@ -118,6 +118,11 @@ td input {
   background: #f8fafc;
 }
 
+#score-table [data-cell="grade3-total"] {
+  color: #64748b;
+  font-weight: 600;
+}
+
 .rank-pill {
   font-weight: 700;
   border-radius: 9px;
@@ -428,4 +433,356 @@ td input {
   background: #f8faff;
   color: #334155;
   font-size: 13px;
+}
+
+.seating-scoreboard {
+  position: sticky;
+  top: 8px;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e5e7eb;
+}
+
+.scoreboard-item {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.scoreboard-item span {
+  font-size: 20px;
+  font-weight: 800;
+  color: #312e81;
+}
+
+.scoreboard-ops {
+  display: flex;
+  gap: 6px;
+}
+
+.scoreboard-ops .group-plus,
+.scoreboard-ops .group-minus {
+  width: 36px;
+  height: 32px;
+}
+
+.seating-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.seating-summary-item {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.seating-board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pair-block {
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.pair-banner {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4338ca;
+  margin: 0 0 8px;
+}
+
+.pair-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pair-grid-single {
+  grid-template-columns: minmax(230px, 1fr);
+  max-width: 420px;
+}
+
+@media (max-width: 760px) {
+  .pair-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.group-card {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 12px;
+  min-height: 240px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+}
+
+.group-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.group-card-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.pair-note,
+.group-avg {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #334155;
+}
+
+.group-score-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-score-value {
+  min-width: 42px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: #312e81;
+  line-height: 1;
+}
+
+.group-score-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.group-plus,
+.group-minus {
+  border: none;
+  width: 32px;
+  height: 28px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.group-plus {
+  background: linear-gradient(120deg, #22c55e, #14b8a6);
+}
+
+.group-minus {
+  background: linear-gradient(120deg, #f97316, #ef4444);
+}
+
+.group-score-bar {
+  margin-top: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.group-score-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1, #22c55e);
+}
+
+.group-score-bar span.is-neg {
+  background: linear-gradient(90deg, #f97316, #ef4444);
+}
+
+.seat-list {
+  margin-top: 8px;
+  min-height: 120px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.seat-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 10px;
+  padding: 8px;
+  cursor: grab;
+  min-height: 64px;
+}
+
+.seat-chip.dragging {
+  opacity: 0.55;
+}
+
+.seat-chip.girl {
+  border-left: 4px solid #ec4899;
+}
+
+.seat-chip.boy {
+  border-left: 4px solid #3b82f6;
+}
+
+.seat-chip.is-leader {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
+.seat-chip.is-selected {
+  outline: 2px solid #4f46e5;
+  background: #eef2ff;
+}
+
+.seat-name {
+  font-weight: 700;
+}
+
+.seat-meta {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.set-leader-btn {
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 12px;
+  cursor: pointer;
+  align-self: flex-end;
+}
+
+.seat-empty {
+  color: #64748b;
+  text-align: center;
+  padding: 24px 8px;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+}
+
+.seating-ungrouped {
+  margin-top: 14px;
+}
+
+.seating-ungrouped .seat-list {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+
+.gender-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+
+.gender-col {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 10px;
+  background: #ffffff;
+}
+
+.gender-col h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.gender-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gender-chip {
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.gender-chip.boy {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.gender-chip.girl {
+  border-color: #f9a8d4;
+  background: #fdf2f8;
+  color: #be185d;
+}
+
+.seating-spread {
+  background: #eef2ff;
+  color: #312e81;
+}
+
+#seating-tab[data-seating-mode="score"] .group-plus,
+#seating-tab[data-seating-mode="score"] .group-minus {
+  width: 52px;
+  height: 44px;
+  font-size: 26px;
+}
+
+#seating-tab[data-seating-mode="score"] .group-score-value {
+  font-size: 36px;
+}
+
+#seating-tab[data-seating-mode="score"] .scoreboard-ops .group-plus,
+#seating-tab[data-seating-mode="score"] .scoreboard-ops .group-minus {
+  width: 44px;
+  height: 40px;
+}
+
+#seating-tab[data-seating-mode="score"] .seat-chip {
+  cursor: default;
+  min-height: 48px;
+}
+
+#seating-tab[data-seating-mode="score"] .edit-only,
+#seating-tab[data-seating-mode="score"] .set-leader-btn {
+  display: none;
+}
+
+#seating-tab[data-seating-mode="edit"] .group-plus,
+#seating-tab[data-seating-mode="edit"] .group-minus {
+  width: 28px;
+  height: 24px;
+  font-size: 16px;
+}
+
+#seating-tab[data-seating-mode="edit"] .group-score-value {
+  font-size: 22px;
+}
+
+@media (max-width: 760px) {
+  .gender-preview {
+    grid-template-columns: 1fr;
+  }
 }

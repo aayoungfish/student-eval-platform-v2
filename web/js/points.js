@@ -1,6 +1,6 @@
 (() => {
 const { state, createStudent, getCurrentStudents, ensureClass } = window.AppState;
-const { safeNumber, showMessage, getUnitTotal, getAccumulatedTotal, getRankData, getBarWidth, parseClipboardLines, parseBasicLine, isStudentCorrected } = window.AppUtils;
+const { safeNumber, showMessage, getUnitTotal, getAccumulatedTotal, getGrade3Total, getRankData, getBarWidth, parseClipboardLines, parseBasicLine, isStudentCorrected } = window.AppUtils;
 
 function buildScoreCell(field, rowIndex, value) {
   return `
@@ -18,10 +18,12 @@ function renderTable() {
   tbody.innerHTML = "";
 
   students.forEach((student, rowIndex) => {
+    window.AppState.ensureStudentUnits(student);
     if (!Number.isFinite(Number(student.lotteryChances))) student.lotteryChances = 0;
     const unit = student.units[unitId];
     const unitTotal = getUnitTotal(student, unitId);
     const accTotal = getAccumulatedTotal(student, unitId);
+    const grade3Total = getGrade3Total(student);
     const corrected = isStudentCorrected(student);
     const rankData = corrected ? getRankData(accTotal) : { name: "—", color: "#d1d5db" };
     const tr = document.createElement("tr");
@@ -37,6 +39,7 @@ function renderTable() {
       <td>${buildScoreCell("bonus", rowIndex, unit.bonus)}</td>
       <td class="score-readonly" data-cell="unit-total">${unitTotal}</td>
       <td class="score-readonly" data-cell="acc-total">${accTotal}</td>
+      <td class="score-readonly" data-cell="grade3-total">${grade3Total}</td>
       <td class="rank-pill" data-cell="rank" style="background:${rankData.color}">${rankData.name}</td>
       <td><input type="checkbox" class="row-corrected" data-corrected-index="${rowIndex}" ${corrected ? "checked" : ""} title="勾选表示订正完成"></td>
       <td><button class="delete-btn" data-delete-index="${rowIndex}">删除</button></td>
@@ -61,6 +64,7 @@ function updateRowDisplay(rowIndex) {
 
   const unitTotal = getUnitTotal(student, state.currentUnit);
   const accTotal = getAccumulatedTotal(student, state.currentUnit);
+  const grade3Total = getGrade3Total(student);
   const corrected = isStudentCorrected(student);
   const rankData = corrected ? getRankData(accTotal) : { name: "—", color: "#d1d5db" };
 
@@ -68,11 +72,13 @@ function updateRowDisplay(rowIndex) {
 
   const unitCell = row.querySelector('[data-cell="unit-total"]');
   const accCell = row.querySelector('[data-cell="acc-total"]');
+  const grade3Cell = row.querySelector('[data-cell="grade3-total"]');
   const rankCell = row.querySelector('[data-cell="rank"]');
   const correctedCheckbox = row.querySelector(".row-corrected");
 
   if (unitCell) unitCell.textContent = String(unitTotal);
   if (accCell) accCell.textContent = String(accTotal);
+  if (grade3Cell) grade3Cell.textContent = String(grade3Total);
   if (rankCell) {
     rankCell.textContent = rankData.name;
     rankCell.style.background = rankData.color;
@@ -151,6 +157,7 @@ function clearCurrentUnitScores() {
   const ok = window.confirm(`确认清空 ${state.currentClass} 班第 ${state.currentUnit} 单元积分吗？将保留学生名单和其他单元数据。`);
   if (!ok) return;
   students.forEach((student) => {
+    window.AppState.ensureStudentUnits(student);
     const unit = student.units[state.currentUnit];
     unit.homework = 0;
     unit.classwork = 0;
@@ -220,6 +227,7 @@ async function importScoresFromClipboard() {
     lines.forEach((line, index) => {
       const scores = line.split(/[\s,\t]+/).filter(Boolean).slice(0, 4).map((v) => safeNumber(v));
       if (!students[index]) students[index] = createStudent();
+      window.AppState.ensureStudentUnits(students[index]);
       const unit = students[index].units[state.currentUnit];
       unit.homework = scores[0] ?? 0;
       unit.classwork = scores[1] ?? 0;
@@ -270,6 +278,7 @@ function bindTableEvents() {
       return;
     }
 
+    window.AppState.ensureStudentUnits(student);
     student.units[state.currentUnit][field] = safeNumber(target.value);
     updateRowDisplay(rowIndex);
     window.AppRanking.renderRankingViews();

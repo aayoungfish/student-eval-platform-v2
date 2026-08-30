@@ -2,13 +2,16 @@ const { defaultRankConfig, defaultOssConfig } = window.AppConstants;
 
 window.AppState = {
   state: {
-    currentClass: "301",
+    currentClass: "401",
     currentUnit: 1,
-    rankingClass: "301",
+    rankingClass: "401",
     classes: {},
     progressAwards: {},
     rankConfig: JSON.parse(JSON.stringify(defaultRankConfig)),
     storageConfig: { ...defaultOssConfig },
+    seatingClass: "401",
+    seating: {},
+    schoolYear: 4,
     wheel: {
       spinning: false,
       currentDeg: 0
@@ -17,17 +20,27 @@ window.AppState = {
   createEmptyUnit() {
     return { homework: 0, classwork: 0, practice: 0, bonus: 0 };
   },
+  createEmptyUnits() {
+    return {
+      1: window.AppState.createEmptyUnit(),
+      2: window.AppState.createEmptyUnit(),
+      3: window.AppState.createEmptyUnit()
+    };
+  },
+  ensureStudentUnits(student) {
+    if (!student.units || typeof student.units !== "object") student.units = {};
+    [1, 2, 3].forEach((id) => {
+      if (!student.units[id]) student.units[id] = window.AppState.createEmptyUnit();
+    });
+    return student;
+  },
   createStudent() {
     return {
       id: "",
       name: "",
       lotteryChances: 0,
-      corrected: false,
-      units: {
-        1: window.AppState.createEmptyUnit(),
-        2: window.AppState.createEmptyUnit(),
-        3: window.AppState.createEmptyUnit()
-      }
+      corrected: true,
+      units: window.AppState.createEmptyUnits()
     };
   },
   ensureClass(classId) {

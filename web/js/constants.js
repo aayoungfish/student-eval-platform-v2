@@ -1,5 +1,11 @@
 window.AppConstants = {
-  classIds: ["301", "302", "303", "304", "307"],
+  classIds: ["401", "402", "403", "404"],
+  classPromoteMap: { "301": "401", "302": "402", "303": "403", "304": "404" },
+  GROUP_COUNT: 11,
+  GROUP_COLORS: [
+    "#dbeafe", "#fce7f3", "#dcfce7", "#fef3c7", "#ede9fe",
+    "#ffe4e6", "#e0f2fe", "#f3e8ff", "#ecfccb", "#ffedd5", "#e0e7ff"
+  ],
   MAX_BAR_SCORE: 12,
   lotteryItems: [
   "礼物兑换券(精美树叶书签1个)",
