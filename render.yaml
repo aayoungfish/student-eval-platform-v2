@@ -2,7 +2,7 @@
 # https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: student-eval-platform
+    name: student-eval-platform-v2
     runtime: static
     buildCommand: echo "No build step — static site"
     staticPublishPath: ./web
