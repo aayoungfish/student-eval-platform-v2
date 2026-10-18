@@ -128,7 +128,7 @@
               <button type="button" id="mode-seat-btn" class="active" data-seating-mode="edit">调整座位</button>
             </div>
             <button id="auto-group-btn" class="edit-only" type="button">按三年级成绩均匀分组</button>
-            <button id="auto-group-all-btn" class="edit-only" type="button">四个班全部均匀分组</button>
+            <button id="auto-group-all-btn" class="edit-only" type="button">全部班级均匀分组</button>
             <button id="save-seating-btn" type="button" class="save-data-btn">保存分组与小组分</button>
             <button id="reset-group-scores-btn" type="button">清空本班小组分</button>
           </div>
@@ -156,6 +156,13 @@
               <button id="start-spin-btn" type="button">开始</button>
               <button id="stop-spin-btn" type="button">停止</button>
               <div id="lottery-result" class="lottery-result">当前奖品：等待停止后显示</div>
+              <p id="video-prize-hint" class="tip">本次打开页面，视频兑换券最多还可抽中 3 次（上限 3 次）。</p>
+              <div class="blank-prize-editor">
+                <h4>空白奖品（可自行填写）</h4>
+                <p class="tip">原先的友谊小卡、认真吃饭卡、故事时间券、一日导演卡已清空，在此填写名称和说明后点保存。</p>
+                <div id="blank-prize-editors"></div>
+                <button id="save-blank-prizes-btn" type="button">保存空白奖品</button>
+              </div>
             </div>
           </div>
           <div class="reward-carousel-section">

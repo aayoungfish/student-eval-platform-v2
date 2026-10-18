@@ -1,11 +1,46 @@
 (() => {
-const { state, ensureClass } = window.AppState;
-const { defaultOssConfig } = window.AppConstants;
+const { state, ensureClass, createStudent } = window.AppState;
+const { defaultOssConfig, defaultRosters = {}, lotteryItems: defaultLotteryItems } = window.AppConstants;
 const { showMessage } = window.AppUtils;
 const LOCAL_KEY = "student-eval-platform-data-v1";
 
 function ensureOssConfig() {
   state.storageConfig = { ...defaultOssConfig };
+}
+
+function seedDefaultRosters() {
+  Object.entries(defaultRosters).forEach(([classId, roster]) => {
+    if (!Array.isArray(roster) || !roster.length) return;
+    ensureClass(classId);
+    const hasNames = state.classes[classId].some((s) => String(s.name || "").trim());
+    if (hasNames) return;
+
+    state.classes[classId] = roster.map((row) => {
+      const student = createStudent();
+      student.id = String(row.id);
+      student.name = String(row.name || "").trim();
+      return student;
+    });
+
+    if (!state.seating[classId]) {
+      state.seating[classId] = {
+        groups: Array.from({ length: window.AppConstants.GROUP_COUNT }, () => []),
+        pairLeaders: Array(6).fill(""),
+        scores: Array(window.AppConstants.GROUP_COUNT).fill(0),
+        genderById: {},
+        boyCount: null
+      };
+    }
+    const board = state.seating[classId];
+    if (!board.genderById || typeof board.genderById !== "object") board.genderById = {};
+    const hasGender = Object.keys(board.genderById).length > 0;
+    if (!hasGender) {
+      roster.forEach((row) => {
+        board.genderById[String(row.id)] = row.gender === "girl" ? "girl" : "boy";
+      });
+      board.boyCount = roster.filter((row) => row.gender !== "girl").length;
+    }
+  });
 }
 
 function setSyncStatus(text, isError = false) {
@@ -29,7 +64,8 @@ function snapshot() {
     storageConfig: state.storageConfig,
     seatingClass: state.seatingClass,
     seating: state.seating,
-    schoolYear: state.schoolYear || 4
+    schoolYear: state.schoolYear || 4,
+    lotteryItems: state.lotteryItems
   };
 }
 
@@ -100,6 +136,13 @@ function applySnapshot(data) {
   state.seatingClass = promoteClassId(migrated.seatingClass || migrated.currentClass);
   state.seating = migrated.seating && typeof migrated.seating === "object" ? migrated.seating : {};
   state.schoolYear = 4;
+  if (Array.isArray(migrated.lotteryItems) && migrated.lotteryItems.length === defaultLotteryItems.length) {
+    state.lotteryItems = migrated.lotteryItems.map((item, index) =>
+      typeof item === "string" ? item : defaultLotteryItems[index]
+    );
+  } else {
+    state.lotteryItems = JSON.parse(JSON.stringify(defaultLotteryItems));
+  }
   ensureOssConfig();
   state.rankConfig = state.rankConfig.map((item) => ({
     ...item,
@@ -107,6 +150,7 @@ function applySnapshot(data) {
   }));
 
   window.AppConstants.classIds.forEach((id) => ensureClass(id));
+  seedDefaultRosters();
   if (!alreadyYear4) saveLocalSilently();
   return true;
 }
@@ -123,6 +167,10 @@ function refreshLoadedViews() {
   if (window.AppSettings) window.AppSettings.renderRankSettings();
   if (window.AppRanking) window.AppRanking.renderRankingViews();
   if (window.AppGroups) window.AppGroups.renderSeating();
+  if (window.AppLottery) {
+    window.AppLottery.refreshWheel();
+    window.AppLottery.renderBlankEditors();
+  }
 }
 
 function saveLocalSilently() {
@@ -230,6 +278,9 @@ function bootstrapFromLocal() {
     // ignore corrupted local data
   }
   ensureOssConfig();
+  window.AppConstants.classIds.forEach((id) => ensureClass(id));
+  seedDefaultRosters();
+  saveLocalSilently();
 }
 
 function hasNamedStudents() {

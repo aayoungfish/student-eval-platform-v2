@@ -344,6 +344,43 @@ td input {
   line-height: 1.6;
 }
 
+.blank-prize-editor {
+  margin-top: 12px;
+  width: min(360px, 100%);
+  text-align: left;
+}
+
+.blank-prize-editor h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.blank-prize-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.blank-prize-row label {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 13px;
+  color: #475569;
+}
+
+.blank-prize-row input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+#save-blank-prizes-btn {
+  background: linear-gradient(120deg, #3b82f6, #6366f1);
+  margin-top: 4px;
+}
+
 .reward-carousel-section {
   margin-top: 24px;
 }

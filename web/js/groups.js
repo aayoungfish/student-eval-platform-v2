@@ -590,7 +590,7 @@ function bindSeatingEvents() {
   });
 
   document.getElementById("auto-group-all-btn").addEventListener("click", () => {
-    if (!window.confirm("将按三年级累计分为 401–404 四个班重新均匀分组。已有座位会被覆盖，小组分保留。确定吗？")) return;
+    if (!window.confirm("将按三年级累计分为全部班级重新均匀分组。已有座位会被覆盖，小组分保留。确定吗？")) return;
     const { classIds } = window.AppConstants;
     const current = state.seatingClass;
     const ok = [];
@@ -600,7 +600,7 @@ function bindSeatingEvents() {
     state.seatingClass = current;
     window.AppStorage.saveLocalSilently();
     renderSeating();
-    showMessage(ok.length ? `已完成 ${ok.join("、")} 班均匀分组。请再核对后点「保存分组与小组分」。` : "四个班都缺少有效名单，未能分组。", !ok.length);
+    showMessage(ok.length ? `已完成 ${ok.join("、")} 班均匀分组。请再核对后点「保存分组与小组分」。` : "各班都缺少有效名单，未能分组。", !ok.length);
   });
 
   document.getElementById("save-seating-btn").addEventListener("click", async () => {

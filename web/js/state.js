@@ -1,4 +1,4 @@
-const { defaultRankConfig, defaultOssConfig } = window.AppConstants;
+const { defaultRankConfig, defaultOssConfig, lotteryItems: defaultLotteryItems } = window.AppConstants;
 
 window.AppState = {
   state: {
@@ -12,6 +12,7 @@ window.AppState = {
     seatingClass: "401",
     seating: {},
     schoolYear: 4,
+    lotteryItems: JSON.parse(JSON.stringify(defaultLotteryItems)),
     wheel: {
       spinning: false,
       currentDeg: 0
