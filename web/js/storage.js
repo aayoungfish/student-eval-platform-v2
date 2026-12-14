@@ -5,7 +5,8 @@ const { showMessage } = window.AppUtils;
 const LOCAL_KEY = "student-eval-platform-data-v1";
 
 function ensureOssConfig() {
-  state.storageConfig = { ...defaultOssConfig };
+  // 只补齐缺失字段，不覆盖已有配置（原来每次都用默认配置整体覆盖）
+  state.storageConfig = { ...defaultOssConfig, ...(state.storageConfig || {}) };
 }
 
 function seedDefaultRosters() {
@@ -183,12 +184,62 @@ function loadLocalSilently() {
   return applySnapshot(JSON.parse(raw));
 }
 
+function timeoutMs() {
+  const n = Number(state.storageConfig && state.storageConfig.requestTimeoutMs);
+  return Number.isFinite(n) && n > 0 ? n : 8000;
+}
+
+// 带超时的请求：校园网把连接挂住时，不让页面一直转圈
+async function fetchWithTimeout(url, options = {}) {
+  if (typeof AbortController === "undefined") return fetch(url, options);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs());
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function ossHostHint() {
+  try {
+    return new URL(state.storageConfig.ossReadUrl).hostname;
+  } catch (_error) {
+    return "OSS 域名";
+  }
+}
+
+// 把底层网络错误翻译成可执行的提示，而不是一律归咎于 CORS
+function explainFetchError(error) {
+  if (error && error.name === "AbortError") {
+    return `连接超时（${Math.round(timeoutMs() / 1000)} 秒无响应）。校园网可能拦截了 ${ossHostHint()}，请换手机热点，或让信息中心放行该域名。`;
+  }
+  const raw = String((error && error.message) || "");
+  if (/Failed to fetch|NetworkError|Load failed|ERR_/i.test(raw)) {
+    return `连不上云端：DNS 解析失败、连接被阻断或 HTTPS 证书不被信任。校园网常见原因是未放行 ${ossHostHint()}。可换手机热点验证，或用下方「导出数据文件 / 从文件导入」离线使用。`;
+  }
+  return raw || "未知网络错误";
+}
+
+async function readJsonResponse(resp, sourceName) {
+  if (!resp.ok) {
+    let detail = "";
+    try { detail = (await resp.text()).slice(0, 120); } catch (_error) { /* ignore */ }
+    return { error: `${sourceName}失败：HTTP ${resp.status} ${detail}` };
+  }
+  try {
+    return { data: await resp.json() };
+  } catch (_error) {
+    return { error: `${sourceName}失败：返回的不是有效 JSON（可能被校园网网关替换成了拦截页）。` };
+  }
+}
+
 async function saveData() {
   ensureOssConfig();
   saveLocalSilently();
 
   if (!state.storageConfig.ossWriteUrl) {
-    showMessage("OSS 写入地址未配置。", true);
+    showMessage("OSS 写入地址未配置。数据已保存在本机。", true);
     return;
   }
 
@@ -197,17 +248,24 @@ async function saveData() {
     headers.Authorization = `Bearer ${state.storageConfig.ossWriteToken}`;
   }
 
-  const resp = await fetch(state.storageConfig.ossWriteUrl, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(snapshot())
-  });
+  let resp;
+  try {
+    resp = await fetchWithTimeout(state.storageConfig.ossWriteUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(snapshot())
+    });
+  } catch (error) {
+    throw new Error(`云端保存失败：${explainFetchError(error)} 数据已保存在本机，可点「导出数据文件」带走。`);
+  }
 
   if (!resp.ok) {
-    const detail = await resp.text();
-    throw new Error(`云端保存失败: ${resp.status} ${detail.slice(0, 120)}`);
+    let detail = "";
+    try { detail = (await resp.text()).slice(0, 120); } catch (_error) { /* ignore */ }
+    throw new Error(`云端保存失败：HTTP ${resp.status} ${detail}。数据已保存在本机。`);
   }
   showMessage("已保存到本地和云端。");
+  setSyncStatus("已保存到本地和云端。");
 }
 
 async function loadData() {
@@ -219,13 +277,16 @@ async function loadData() {
     return;
   }
 
-  const resp = await fetch(state.storageConfig.ossReadUrl, { method: "GET" });
-  if (!resp.ok) {
-    const detail = await resp.text();
-    throw new Error(`云端加载失败: ${resp.status} ${detail.slice(0, 120)}`);
+  let resp;
+  try {
+    resp = await fetchWithTimeout(state.storageConfig.ossReadUrl, { method: "GET", cache: "no-store" });
+  } catch (error) {
+    throw new Error(`加载失败：${explainFetchError(error)}`);
   }
-  const data = await resp.json();
-  applySnapshot(data);
+
+  const result = await readJsonResponse(resp, "云端加载");
+  if (result.error) throw new Error(result.error);
+  applySnapshot(result.data);
   saveLocalSilently();
   showMessage("已从云端加载数据。");
   setSyncStatus("已从云端加载数据。");
@@ -242,31 +303,133 @@ async function loadLocalBackup() {
   refreshLoadedViews();
 }
 
+// 离线方案：把当前数据导出成文件，用 U 盘 / 微信传到另一台电脑再导入
+function exportDataFile() {
+  ensureOssConfig();
+  const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  a.href = url;
+  a.download = `学生评价平台-数据-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showMessage("已导出当前数据文件。可用「从文件导入」在其他电脑恢复，全程不访问外网。");
+  setSyncStatus("已导出本地数据文件（离线备份）。");
+}
+
+function importDataFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("文件读取失败。"));
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== "object" || !data.classes || typeof data.classes !== "object") {
+          throw new Error("文件里没有找到班级数据（classes）。");
+        }
+        applySnapshot(data);
+        saveLocalSilently();
+        showMessage("已从文件导入数据，并覆盖本机当前数据。");
+        setSyncStatus("已从文件导入数据（离线）。");
+        refreshLoadedViews();
+        resolve();
+      } catch (error) {
+        reject(new Error(`导入失败：${error.message || "文件格式不正确"}`));
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  });
+}
+
+// 同源快照：只读网站自己域名下的 data.json，绕开被校园网拦截的 OSS 域名
+async function loadSameOriginSnapshot() {
+  ensureOssConfig();
+  const url = state.storageConfig.sameOriginSnapshotUrl || "./data.json";
+  let resp;
+  try {
+    resp = await fetchWithTimeout(url, { method: "GET", cache: "no-store" });
+  } catch (error) {
+    throw new Error(`站点快照读取失败：${explainFetchError(error)}`);
+  }
+  const result = await readJsonResponse(resp, "站点快照读取");
+  if (result.error) {
+    if (/HTTP 404/.test(result.error)) {
+      throw new Error("网站里还没有附带 data.json 快照。请先在能上网的电脑上点「导出数据文件」，把文件改名为 data.json 放进网站目录并重新部署。");
+    }
+    throw new Error(`${result.error}（若部署在 Render，请确认 /data.json 没有被 rewrite 到 index.html。）`);
+  }
+  applySnapshot(result.data);
+  saveLocalSilently();
+  showMessage("已从网站自带的 data.json 快照加载数据（同源，不访问外网）。");
+  setSyncStatus("已从站点快照加载数据（同源）。");
+  refreshLoadedViews();
+}
+
 function bindStorageButtons() {
   document.getElementById("save-data-btn").addEventListener("click", async () => {
     try {
       await saveData();
     } catch (error) {
-      const isFetchError = (error && String(error.message || "").includes("Failed to fetch"));
-      const msg = isFetchError
-        ? "保存失败：网络/CORS拦截，请检查 OSS 跨域与公开写权限。"
-        : (error.message || "保存失败。");
-      showMessage(msg, true);
+      showMessage(error.message || "保存失败。", true);
+      setSyncStatus("云端保存失败，数据仍在本机。", true);
       console.error("[OSS Save Error]", error);
     }
   });
 
   document.getElementById("load-data-btn").addEventListener("click", async () => {
+    if (!window.confirm("「加载数据」会用云端数据覆盖本机当前数据。确定继续吗？")) return;
     try {
       await loadData();
     } catch (error) {
-      const isFetchError = (error && String(error.message || "").includes("Failed to fetch"));
-      const msg = isFetchError
-        ? "加载失败：网络/CORS拦截，请检查 OSS 跨域与公开读权限。"
-        : (error.message || "加载失败。");
+      const msg = error.message || "加载失败。";
       showMessage(msg, true);
       setSyncStatus(msg, true);
       console.error("[OSS Load Error]", error);
+    }
+  });
+
+  document.getElementById("export-data-btn").addEventListener("click", () => {
+    try {
+      exportDataFile();
+    } catch (error) {
+      showMessage(`导出失败：${error.message || "未知错误"}`, true);
+    }
+  });
+
+  const fileInput = document.getElementById("import-data-file");
+  document.getElementById("import-data-btn").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (!window.confirm(`将用「${file.name}」覆盖本机当前数据，确定吗？`)) {
+      fileInput.value = "";
+      return;
+    }
+    try {
+      await importDataFile(file);
+    } catch (error) {
+      const msg = error.message || "导入失败。";
+      showMessage(msg, true);
+      setSyncStatus(msg, true);
+      console.error("[Import Error]", error);
+    }
+    fileInput.value = "";
+  });
+
+  document.getElementById("load-snapshot-btn").addEventListener("click", async () => {
+    if (!window.confirm("将用网站附带的 data.json 快照覆盖本机当前数据，确定吗？")) return;
+    try {
+      await loadSameOriginSnapshot();
+    } catch (error) {
+      const msg = error.message || "站点快照加载失败。";
+      showMessage(msg, true);
+      setSyncStatus(msg, true);
+      console.error("[Snapshot Load Error]", error);
     }
   });
 }
@@ -311,6 +474,10 @@ window.AppStorage = {
   saveLocalSilently,
   saveData,
   loadData,
+  loadLocalBackup,
+  exportDataFile,
+  importDataFile,
+  loadSameOriginSnapshot,
   setSyncStatus
 };
 })();

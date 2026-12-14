@@ -196,10 +196,22 @@
             <button id="save-rank-settings-btn" type="button">保存段位设置</button>
           </div>
           <h3>数据同步</h3>
-          <p class="tip">数据已自动同步到云端。如需从云端拉取最新数据，请点击下方按钮。</p>
+          <p class="tip">
+            云端数据存放在阿里云 OSS（<code>student-score-cal.oss-cn-hangzhou.aliyuncs.com</code>）。保存和加载都需要能访问这个域名。<br>
+            校园网若未放行该域名，点「加载数据」会失败——这不是网站或 CORS 配置问题，下方会显示具体原因。<br>
+            所有改动都会先存到本机浏览器（localStorage），即使云端失败也不会丢。
+          </p>
           <div class="settings-actions">
-            <button id="load-data-btn" type="button">加载数据</button>
+            <button id="load-data-btn" type="button">加载数据（云端）</button>
+            <button id="export-data-btn" type="button">导出数据文件</button>
+            <button id="import-data-btn" type="button">从文件导入</button>
+            <button id="load-snapshot-btn" type="button">使用站点附带快照</button>
+            <input id="import-data-file" type="file" accept=".json,application/json" hidden>
           </div>
+          <p class="tip">
+            <strong>离线用法（推荐在校园网使用）：</strong>在能上网的电脑点「导出数据文件」→ 把 JSON 文件传到学校电脑 → 点「从文件导入」。全程不访问外网。<br>
+            「站点附带快照」需管理员把导出的文件改名为 <code>data.json</code> 放进网站目录并重新部署；普通用户可忽略。
+          </p>
           <div id="sync-status" class="sync-status">同步状态：未操作</div>
         </div>
       </section>

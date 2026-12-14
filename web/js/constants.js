@@ -93,7 +93,11 @@ window.AppConstants = {
     ossObjectKey: "student-eval/data.json",
     ossReadUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
     ossWriteUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
-    ossWriteToken: ""
+    ossWriteToken: "",
+    // 同源快照：只访问网站自己的域名，用于校园网未放行 OSS 域名时兜底
+    sameOriginSnapshotUrl: "./data.json",
+    // 云端请求超时（毫秒），避免校园网把连接挂住时页面一直转圈
+    requestTimeoutMs: 8000
   },
   defaultRankConfig: [
     { name: "平民", min: 0, max: 9.9, color: "#e5e7eb" },
