@@ -1,17 +1,20 @@
-# Render Blueprint：连接 GitHub 后一键部署
+# Render Blueprint：同源数据服务（Node Web Service）+ 静态页面
 # https://render.com/docs/blueprint-spec
+#
+# 服务名保持不变（student-eval-platform-v2），线上地址不变，
+# 校园网已放行的白名单无需改动。服务类型由 Static Site 变为 Web Service。
 services:
   - type: web
     name: student-eval-platform-v2
-    runtime: static
-    buildCommand: echo "No build step — static site"
-    staticPublishPath: ./web
-    pullRequestPreviewsEnabled: true
-    headers:
-      - path: /*
-        name: Cache-Control
-        value: public, max-age=3600
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+    runtime: node
+    plan: free
+    buildCommand: echo "No dependencies — native Node http server"
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: OSS_URL
+        value: https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json
+      # 可选：开启写入口令保护。设置后需同步在 web/js/constants.js 的
+      # defaultOssConfig.apiWriteToken 填上相同值，否则「保存数据」会返回 401。
+      # - key: WRITE_TOKEN
+      #   value: 自定义口令

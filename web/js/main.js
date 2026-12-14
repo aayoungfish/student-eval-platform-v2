@@ -26,6 +26,8 @@ async function init() {
   window.AppLottery.initLottery();
   window.AppGroups.initGroups();
 
+  // 先判断本站有没有同源数据服务，再决定「加载/保存」走哪条通道
+  await window.AppStorage.detectDataMode();
   await window.AppStorage.bootstrapFromCloudIfEmpty();
 
   document.getElementById("class-select").value = state.currentClass;

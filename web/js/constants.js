@@ -87,16 +87,24 @@ window.AppConstants = {
     { name: "文具盲盒", url: "./assets/rewards/wenju-manghe.png" }
   ],
   defaultOssConfig: {
-    mode: "oss",
+    // auto = 先探测同源数据服务，探测不到自动回退 OSS 直连；可强制 "api" 或 "oss"
+    mode: "auto",
     ossBucket: "student-score-cal",
     ossRegion: "oss-cn-hangzhou",
     ossObjectKey: "student-eval/data.json",
     ossReadUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
     ossWriteUrl: "https://student-score-cal.oss-cn-hangzhou.aliyuncs.com/student-eval/data.json",
     ossWriteToken: "",
+    // 同源数据服务（server/index.js 提供）：浏览器只访问网站自己的域名
+    dataApiUrl: "./api/data",
+    apiHealthUrl: "./api/health",
+    // 若服务端设置了 WRITE_TOKEN，这里填同样的值
+    apiWriteToken: "",
+    // Render 免费版会休眠冷启动，同源请求给足超时
+    apiTimeoutMs: 25000,
     // 同源快照：只访问网站自己的域名，用于校园网未放行 OSS 域名时兜底
     sameOriginSnapshotUrl: "./data.json",
-    // 云端请求超时（毫秒），避免校园网把连接挂住时页面一直转圈
+    // OSS 直连请求超时（毫秒），避免校园网把连接挂住时页面一直转圈
     requestTimeoutMs: 8000
   },
   defaultRankConfig: [
